@@ -4,9 +4,6 @@ import com.exemplo.projeto.model.Foto;
 import com.exemplo.projeto.service.FotoService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,10 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.net.MalformedURLException;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/fotos")
@@ -48,24 +42,6 @@ public class FotoController {
         }
     }
 
-    @GetMapping("/arquivo/{nomeArquivo}")
-    public ResponseEntity<Resource> exibirArquivo(@PathVariable String nomeArquivo) {
-        try {
-            Path caminho = fotoService.carregarArquivo(nomeArquivo);
-            Resource recurso = new UrlResource(caminho.toUri());
-
-            if (recurso.exists() || recurso.isReadable()) {
-                return ResponseEntity.ok()
-                        .contentType(MediaType.IMAGE_JPEG) // Ajustável ou genérico
-                        .body(recurso);
-            } else {
-                return ResponseEntity.notFound().build();
-            }
-        } catch (MalformedURLException e) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletarFoto(
             @PathVariable Long id,
@@ -81,4 +57,5 @@ public class FotoController {
         }
     }
 }
+
 

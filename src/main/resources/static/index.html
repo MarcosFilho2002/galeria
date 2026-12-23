@@ -112,7 +112,11 @@
         c.innerHTML = fotos.length === 0 ? '<div class="empty-message">Nenhuma foto cadastrada ainda.</div>' : '';
         
         fotos.reverse().forEach(f => {
-            const imgUrl = '/api/fotos/arquivo/' + f.nomeArquivo;
+            // Se f.nomeArquivo já for a URL completa do Supabase Storage, usamos ela diretamente.
+            // Caso contrário (fotos antigas salvas localmente), montamos o endpoint local.
+            const imgUrl = f.nomeArquivo && f.nomeArquivo.startsWith('http') 
+                ? f.nomeArquivo 
+                : '/api/fotos/arquivo/' + f.nomeArquivo;
             
             const card = document.createElement('div');
             card.className = 'photo-card';

@@ -3,14 +3,13 @@ package com.exemplo.projeto.service;
 import com.exemplo.projeto.model.Foto;
 import com.exemplo.projeto.repository.FotoRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,18 +17,19 @@ import java.util.UUID;
 @Service
 public class FotoService {
 
-    private final Path diretorioUploads = Paths.get("uploads").toAbsolutePath().normalize();
+    @Value("${supabase.url}")
+    private String supabaseUrl;
+
+    @Value("${supabase.key}")
+    private String supabaseKey;
+
+    @Value("${supabase.bucket}")
+    private String supabaseBucket;
 
     @Autowired
     private FotoRepository fotoRepository;
 
-    public FotoService() {
-        try {
-            Files.createDirectories(diretorioUploads);
-        } catch (IOException e) {
-            throw new RuntimeException("Não foi possível criar o diretório para uploads!", e);
-        }
-    }
+    private final RestTemplate restTemplate = new RestTemplate();
 
     public List<Foto> listarTodas() {
         return fotoRepository.findAll();
@@ -45,16 +45,35 @@ public class FotoService {
         if (nomeOriginal != null && nomeOriginal.contains(".")) {
             extensao = nomeOriginal.substring(nomeOriginal.lastIndexOf("."));
         }
-        
+
         String nomeUnico = UUID.randomUUID().toString() + extensao;
-        Path caminhoAlvo = diretorioUploads.resolve(nomeUnico);
         
-        Files.copy(arquivo.getInputStream(), caminhoAlvo, StandardCopyOption.REPLACE_EXISTING);
+        // URL da API REST do Supabase Storage
+        String urlUpload = supabaseUrl + "/storage/v1/object/" + supabaseBucket + "/" + nomeUnico;
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", "Bearer " + supabaseKey);
+        headers.set("apikey", supabaseKey);
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+
+        HttpEntity<byte[]> requestEntity = new HttpEntity<>(arquivo.getBytes(), headers);
+
+        try {
+            ResponseEntity<String> response = restTemplate.exchange(urlUpload, HttpMethod.POST, requestEntity, String.class);
+            if (!response.getStatusCode().is2xxSuccessful()) {
+                throw new RuntimeException("Erro ao enviar arquivo para o Supabase Storage: " + response.getStatusCode());
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("Falha ao comunicar com Supabase Storage", e);
+        }
+
+        // URL pública do Supabase Storage
+        String urlPublica = supabaseUrl + "/storage/v1/object/public/" + supabaseBucket + "/" + nomeUnico;
 
         Foto foto = new Foto();
         foto.setTitulo(titulo);
         foto.setDescricao(descricao);
-        foto.setNomeArquivo(nomeUnico);
+        foto.setNomeArquivo(urlPublica); // Armazenamos a URL completa ou nome
 
         return fotoRepository.save(foto);
     }
@@ -63,13 +82,30 @@ public class FotoService {
         Optional<Foto> fotoOpt = fotoRepository.findById(id);
         if (fotoOpt.isPresent()) {
             Foto foto = fotoOpt.get();
-            Path caminhoArquivo = diretorioUploads.resolve(foto.getNomeArquivo());
-            Files.deleteIfExists(caminhoArquivo);
+            String nomeArquivo = foto.getNomeArquivo();
+            
+            // Extrair o nome do arquivo da URL pública
+            if (nomeArquivo != null && nomeArquivo.contains("/")) {
+                nomeArquivo = nomeArquivo.substring(nomeArquivo.lastIndexOf("/") + 1);
+            }
+
+            String urlDelete = supabaseUrl + "/storage/v1/object/" + supabaseBucket + "/" + nomeArquivo;
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.set("Authorization", "Bearer " + supabaseKey);
+            headers.set("apikey", supabaseKey);
+
+            HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
+            try {
+                restTemplate.exchange(urlDelete, HttpMethod.DELETE, requestEntity, String.class);
+            } catch (Exception e) {
+                // Log opcional se falhar ao deletar do storage, mas prossegue deletando do banco
+                System.err.println("Aviso: Não foi possível deletar a imagem do Supabase Storage: " + e.getMessage());
+            }
+
             fotoRepository.delete(foto);
         }
     }
-
-    public Path carregarArquivo(String nomeArquivo) {
-        return diretorioUploads.resolve(nomeArquivo);
-    }
 }
+
