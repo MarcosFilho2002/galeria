@@ -199,26 +199,29 @@
         }
 
         async function confirmarExclusao() {
-    const senha = document.getElementById('deletePassword').value;
-    if (senha !== 'sim_tio') {
-        alert('Senha incorreta!');
-        return;
-    }
+            const senha = document.getElementById('deletePassword').value;
 
-    if (fotoIdParaExcluir !== null) {
-        try {
-            const r = await fetch(`${API}/${fotoIdParaExcluir}`, { method: 'DELETE' });
-            if (r.ok) {
-                fecharModalSenha();
-                carregar();
-            } else {
-                alert('Erro ao excluir foto.');
+            if (fotoIdParaExcluir !== null) {
+                try {
+                    const r = await fetch(`${API}/${fotoIdParaExcluir}`, { 
+                        method: 'DELETE',
+                        headers: {
+                            'X-Delete-Password': senha
+                        }
+                    });
+                    if (r.ok) {
+                        fecharModalSenha();
+                        carregar();
+                    } else if (r.status === 401) {
+                        alert('Senha incorreta!');
+                    } else {
+                        alert('Erro ao excluir foto.');
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
             }
-        } catch (e) {
-            console.error(e);
         }
-    }
-}
 
 
         function escapeHtml(text) {

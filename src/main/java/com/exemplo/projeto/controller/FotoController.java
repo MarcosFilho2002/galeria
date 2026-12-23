@@ -3,6 +3,7 @@ package com.exemplo.projeto.controller;
 import com.exemplo.projeto.model.Foto;
 import com.exemplo.projeto.service.FotoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpHeaders;
@@ -16,6 +17,7 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/fotos")
@@ -24,6 +26,9 @@ public class FotoController {
 
     @Autowired
     private FotoService fotoService;
+
+    @Value("${app.delete.password:sim_tio}")
+    private String deletePassword;
 
     @GetMapping
     public List<Foto> listarFotos() {
@@ -62,7 +67,12 @@ public class FotoController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletarFoto(@PathVariable Long id) {
+    public ResponseEntity<Void> deletarFoto(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Delete-Password", required = false) String senha) {
+        if (senha == null || !senha.equals(deletePassword)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         try {
             fotoService.deletar(id);
             return ResponseEntity.noContent().build();
@@ -71,3 +81,4 @@ public class FotoController {
         }
     }
 }
+
