@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nossa Galeria de Amor ❤️</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: #fde8e8; color: #333; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 30px 15px; }
+        h1 { color: #e60023; font-size: 2.2rem; margin-bottom: 8px; text-align: center; }
+        .subtitle { color: #555; font-size: 1rem; margin-bottom: 30px; text-align: center; }
+        
+        .form-card { background: #fff; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); width: 100%; max-width: 500px; margin-bottom: 40px; display: flex; flex-direction: column; gap: 15px; }
+        .form-card h2 { font-size: 1.2rem; color: #111; text-align: center; margin-bottom: 5px; }
+        .form-card input[type="text"], .form-card textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; outline: none; }
+        .form-card input[type="text"]:focus, .form-card textarea:focus { border-color: #e60023; }
+        .form-card textarea { resize: vertical; min-height: 80px; }
+        
+        .file-input-wrapper { display: flex; align-items: center; border: 1px solid #ddd; border-radius: 6px; overflow: hidden; background: #fff; }
+        .file-input-wrapper input[type="file"] { padding: 10px; width: 100%; font-size: 0.9rem; cursor: pointer; }
+        
+        button.btn-submit { background-color: #e60023; color: white; border: none; padding: 12px; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        button.btn-submit:hover { background-color: #cc001f; }
+        
+        .gallery-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; width: 100%; max-width: 1000px; }
+        .photo-card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: flex; flex-direction: column; align-items: center; padding-bottom: 20px; transition: transform 0.2s; }
+        .photo-card:hover { transform: translateY(-3px); }
+        .photo-card img { width: 100%; height: 280px; object-fit: cover; cursor: pointer; transition: opacity 0.2s; }
+        .photo-card img:hover { opacity: 0.9; }
+        
+        .photo-info { padding: 15px 15px 0 15px; text-align: center; width: 100%; }
+        .photo-info h3 { font-size: 1.1rem; color: #111; margin-bottom: 6px; }
+        .photo-info p { font-size: 0.9rem; color: #666; margin-bottom: 15px; word-break: break-word; }
+        
+        button.btn-delete { background-color: #555; color: white; border: none; padding: 6px 16px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; transition: background 0.2s; }
+        button.btn-delete:hover { background-color: #333; }
+        .empty-message { grid-column: 1 / -1; text-align: center; color: #666; font-size: 1rem; padding: 20px; }
+
+        #lightboxModal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 20px;
+        }
+        #lightboxModal img { max-width: 90%; max-height: 90%; border-radius: 8px; box-shadow: 0 5px 25px rgba(0,0,0,0.5); object-fit: contain; }
+        #lightboxModal .close-lightbox { position: absolute; top: 20px; right: 30px; color: #fff; font-size: 2.5rem; font-weight: bold; cursor: pointer; }
+
+        #passwordModal {
+            display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-content { background: #fff; padding: 25px; border-radius: 12px; width: 100%; max-width: 350px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+        .modal-content h3 { font-size: 1.1rem; color: #111; }
+        .modal-content input[type="password"] { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 0.95rem; outline: none; }
+        .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 5px; }
+        .modal-buttons button { padding: 8px 14px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; border: none; font-weight: 500; }
+        .btn-cancel { background-color: #ddd; color: #333; }
+        .btn-cancel:hover { background-color: #ccc; }
+        .btn-confirm { background-color: #e60023; color: #fff; }
+        .btn-confirm:hover { background-color: #cc001f; }
+
+        @media(max-width: 768px) {
+            body { padding: 20px 10px; }
+            h1 { font-size: 1.8rem; }
+            .form-card { padding: 18px; }
+            .gallery-container { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+            .photo-card img { height: 220px; }
+        }
+    </style>
+</head>
+<body>
+    <h1>Nossa Galeria de Amor ❤️</h1>
+    <div class="subtitle">Guarde os melhores momentos de vocês aqui!</div>
+    
+    <div class="form-card">
+        <h2>Adicionar Nova Foto</h2>
+        <form id="uploadForm">
+            <input type="text" id="titulo" name="titulo" placeholder="Título da foto (ex: Viagem à praia)" required style="margin-bottom: 12px;">
+            <textarea id="descricao" name="descricao" placeholder="Descrição ou lembrança especial..." style="margin-bottom: 12px;"></textarea>
+            <div class="file-input-wrapper" style="margin-bottom: 15px;">
+                <input type="file" id="arquivo" name="arquivo" accept="image/*" required>
+            </div>
+            <button type="submit" class="btn-submit">Enviar Foto</button>
+        </form>
+    </div>
+
+    <div class="gallery-container" id="galleryContainer"></div>
+
+    <div id="lightboxModal" onclick="fecharLightbox()">
+        <span class="close-lightbox">&times;</span>
+        <img id="lightboxImg" src="" alt="Foto Ampliada">
+    </div>
+
+    <div id="passwordModal">
+        <div class="modal-content">
+            <h3>Digite a senha para excluir:</h3>
+            <input type="password" id="deletePassword" placeholder="Senha" onkeydown="if(event.key==='Enter') confirmarExclusao()">
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="fecharModalSenha()">Cancelar</button>
+                <button class="btn-confirm" onclick="confirmarExclusao()">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api/fotos';
+        let fotoIdParaExcluir = null;
+
+        async function carregar() {
+    try {
+        const res = await fetch(API);
+        const fotos = await res.json();
+        const c = document.getElementById('galleryContainer');
+        c.innerHTML = fotos.length === 0 ? '<div class="empty-message">Nenhuma foto cadastrada ainda.</div>' : '';
+        
+        fotos.reverse().forEach(f => {
+            const imgUrl = '/api/fotos/arquivo/' + f.nomeArquivo;
+            
+            const card = document.createElement('div');
+            card.className = 'photo-card';
+
+            const img = document.createElement('img');
+            img.src = imgUrl;
+            img.alt = f.titulo || '';
+            img.onclick = function() { abrirLightbox(imgUrl); };
+
+            const info = document.createElement('div');
+            info.className = 'photo-info';
+
+            const h3 = document.createElement('h3');
+            h3.textContent = f.titulo || '';
+
+            const p = document.createElement('p');
+            p.textContent = f.descricao || '';
+
+            const btn = document.createElement('button');
+            btn.className = 'btn-delete';
+            btn.textContent = 'Excluir';
+            btn.onclick = function() { abrirModalSenha(f.id); };
+
+            info.appendChild(h3);
+            info.appendChild(p);
+            info.appendChild(btn);
+
+            card.appendChild(img);
+            card.appendChild(info);
+            c.appendChild(card);
+        });
+    } catch (e) {
+        console.error(e);
+    }
+}
+
+
+        document.getElementById('uploadForm').onsubmit = async (e) => {
+            e.preventDefault();
+            const fd = new FormData();
+            fd.append('titulo', document.getElementById('titulo').value);
+            fd.append('descricao', document.getElementById('descricao').value);
+            fd.append('arquivo', document.getElementById('arquivo').files[0]);
+            
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.textContent = 'Enviando...';
+            btn.disabled = true;
+
+            try {
+                const r = await fetch(API, { method: 'POST', body: fd });
+                if (r.ok) { 
+                    document.getElementById('uploadForm').reset(); 
+                    carregar(); 
+                } else {
+                    alert('Erro ao enviar foto.');
+                }
+            } catch (err) {
+                console.error(err);
+            } finally {
+                btn.textContent = 'Enviar Foto';
+                btn.disabled = false;
+            }
+        };
+
+        function abrirLightbox(url) {
+            document.getElementById('lightboxImg').src = url;
+            document.getElementById('lightboxModal').style.display = 'flex';
+        }
+
+        function fecharLightbox() {
+            document.getElementById('lightboxModal').style.display = 'none';
+        }
+
+        function abrirModalSenha(id) {
+            fotoIdParaExcluir = id;
+            document.getElementById('deletePassword').value = '';
+            document.getElementById('passwordModal').style.display = 'flex';
+            document.getElementById('deletePassword').focus();
+        }
+
+        function fecharModalSenha() {
+            document.getElementById('passwordModal').style.display = 'none';
+            fotoIdParaExcluir = null;
+        }
+
+        async function confirmarExclusao() {
+    const senha = document.getElementById('deletePassword').value;
+    if (senha !== 'sim_tio') {
+        alert('Senha incorreta!');
+        return;
+    }
+
+    if (fotoIdParaExcluir !== null) {
+        try {
+            const r = await fetch(`${API}/${fotoIdParaExcluir}`, { method: 'DELETE' });
+            if (r.ok) {
+                fecharModalSenha();
+                carregar();
+            } else {
+                alert('Erro ao excluir foto.');
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    }
+}
+
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+        }
+
+        window.onkeydown = (e) => {
+            if (e.key === 'Escape') {
+                fecharLightbox();
+                fecharModalSenha();
+            }
+        };
+
+        carregar();
+    </script>
+</body>
+</html>
